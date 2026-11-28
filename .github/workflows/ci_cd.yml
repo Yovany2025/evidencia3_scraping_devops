@@ -1,5 +1,8 @@
+# Pipeline de Integracion Continua (CI) y Despliegue Continuo (CD)
+# Automatiza la verificacion de calidad de codigo, pruebas unitarias y publicacion en Render.
 name: Pipeline CI/CD - Scraping Exito
 
+# Disparadores: se ejecuta ante cada push o pull request dirigido a la rama principal (main)
 on:
   push:
     branches: [ "main" ]
@@ -7,30 +10,37 @@ on:
     branches: [ "main" ]
 
 jobs:
+  # TRABAJO 1: Integracion Continua (validacion de estilo PEP 8 y pruebas automatizadas)
   ci:
     name: Integracion Continua (Lint y Pruebas)
     runs-on: ubuntu-latest
 
     steps:
+      # Paso 1: Descarga el codigo fuente del repositorio en el runner de GitHub
       - name: Clonar repositorio
         uses: actions/checkout@v4
 
+      # Paso 2: Prepara el entorno de ejecucion con Python 3.11
       - name: Configurar Python 3.11
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
+      # Paso 3: Actualiza pip e instala las librerias definidas en requirements.txt
       - name: Instalar dependencias
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      # Paso 4: Verifica cumplimiento de estilo PEP 8 (maximo 100 caracteres por linea)
       - name: Analisis estatico con flake8
         run: flake8 --max-line-length=100 webscraping_exito.py app.py test_scraping.py
 
+      # Paso 5: Ejecuta la suite de pruebas unitarias para evitar regresiones funcionales
       - name: Ejecutar pruebas unitarias con pytest
         run: pytest -v
 
+  # TRABAJO 2: Despliegue Continuo (solo se ejecuta si CI aprueba en la rama main)
   cd:
     name: Despliegue Continuo en Render
     needs: ci
@@ -38,6 +48,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # Paso 1: Invoca mediante HTTP POST el webhook privado almacenado en GitHub Secrets
       - name: Disparar despliegue en Render
         env:
           RENDER_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
