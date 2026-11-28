@@ -1,0 +1,50 @@
+name: Pipeline CI/CD - Scraping Exito
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  ci:
+    name: Integracion Continua (Lint y Pruebas)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Clonar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Analisis estatico con flake8
+        run: flake8 --max-line-length=100 webscraping_exito.py app.py test_scraping.py
+
+      - name: Ejecutar pruebas unitarias con pytest
+        run: pytest -v
+
+  cd:
+    name: Despliegue Continuo en Render
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Disparar despliegue en Render
+        env:
+          RENDER_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$RENDER_HOOK" ]; then
+            echo "RENDER_DEPLOY_HOOK aun no esta configurado en GitHub Secrets."
+            exit 0
+          fi
+          curl -fsS -X POST "$RENDER_HOOK"
+          echo "Despliegue disparado correctamente en Render."

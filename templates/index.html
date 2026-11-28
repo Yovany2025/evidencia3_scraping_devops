@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monitor de Precios - Almacenes Éxito (VTEX)</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 24px; background: #f5f6fa; color: #222; }
+        h1 { color: #d6001c; margin-bottom: 4px; }
+        .sub { color: #555; margin-bottom: 20px; }
+        .cards { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+        .card { background: #fff; padding: 16px 20px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); min-width: 240px; }
+        .card h3 { margin: 0 0 8px 0; text-transform: capitalize; color: #333; }
+        .toolbar { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+        select, button { padding: 8px 14px; border-radius: 6px; border: 1px solid #ccc; font-size: 14px; cursor: pointer; }
+        button { background: #d6001c; color: #fff; border: none; font-weight: bold; }
+        button:hover { background: #b00017; }
+        .alert { background: #e8f4fd; border-left: 4px solid #0288d1; padding: 10px 14px; margin-bottom: 16px; border-radius: 4px; }
+        table { width: 100%; border-collapse: collapse; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+        th, td { padding: 10px 12px; border-bottom: 1px solid #eee; text-align: left; font-size: 14px; }
+        th { background: #222; color: #fff; }
+        tr:hover { background: #fafafa; }
+    </style>
+</head>
+<body>
+    <h1>Monitor de Precios — Almacenes Éxito</h1>
+    <p class="sub">Pipeline CI/CD con GitHub Actions · Extracción automatizada desde arquitectura VTEX</p>
+
+    {% if mensaje %}
+    <div class="alert">{{ mensaje }}</div>
+    {% endif %}
+
+    <div class="cards">
+        {% for cat, stats in resumen.items() %}
+        <div class="card">
+            <h3>{{ cat }} ({{ stats.Cantidad|int }} productos)</h3>
+            <p><strong>Promedio:</strong> ${{ "{:,.0f}".format(stats.Promedio) }} COP</p>
+            <p><strong>Mediana:</strong> ${{ "{:,.0f}".format(stats.Mediana) }} COP</p>
+            <p><strong>Rango:</strong> ${{ "{:,.0f}".format(stats.Minimo) }} – ${{ "{:,.0f}".format(stats.Maximo) }}</p>
+            <p><strong>Descuento prom.:</strong> {{ stats.Descuento_Promedio }}%</p>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="toolbar">
+        <form method="get" action="/">
+            <label for="categoria"><strong>Filtrar categoría:</strong></label>
+            <select name="categoria" id="categoria" onchange="this.form.submit()">
+                <option value="todas" {% if categoria == 'todas' %}selected{% endif %}>Todas ({{ total }})</option>
+                <option value="televisores" {% if categoria == 'televisores' %}selected{% endif %}>Televisores</option>
+                <option value="audifonos" {% if categoria == 'audifonos' %}selected{% endif %}>Audífonos</option>
+            </select>
+        </form>
+
+        <form method="post" action="/actualizar">
+            <button type="submit">Actualizar scraping en vivo</button>
+        </form>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Categoría</th>
+                <th>Marca</th>
+                <th>Producto</th>
+                <th>Precio Actual (COP)</th>
+                <th>Precio Lista (COP)</th>
+                <th>Descuento</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in productos %}
+            <tr>
+                <td>{{ p.Categoria }}</td>
+                <td>{{ p.Marca }}</td>
+                <td>{{ p.Titulo }}</td>
+                <td>${{ "{:,.0f}".format(p.Precio_COP) }}</td>
+                <td>{% if p.Precio_lista_COP %}${{ "{:,.0f}".format(p.Precio_lista_COP) }}{% else %}-{% endif %}</td>
+                <td>{{ p['Descuento_%'] }}%</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</body>
+</html>
